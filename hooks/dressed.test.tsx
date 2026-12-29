@@ -5,6 +5,7 @@ import { greet, press, step, typing } from './clicks'
 import { smallYearBand, yearBand, yearFor } from './costumes'
 import { CREWS } from './crews'
 import { IDLES } from './idles'
+import { JAMS } from './jams'
 import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { deliver } from './post'
@@ -97,7 +98,7 @@ const PASTIMES = IDLES.map(({ name, lasts }, idle): [string, Story] => [name, { 
 /** In these there is something in front of him, whatever he has on. */
 const IN_FRONT = ['Hums a tune', 'Has a coffee', 'Sneezes', 'Sweeps up', 'Moonwalks']
 /** What is there with him goes by what he has on: headphones, a fedora, or what comes down on him, and how far he ducks. */
-const GOES_BY_IT = ['Listens to music', 'Meets a butterfly', 'Catches a leaf on his head', 'Hides, then peeks', 'Blows a bubble', 'Moonwalks', ...[...COMPUTERS.map(computer => `at ${computer}`), 'on his feet'].map(where => `Gets rained on ${where}`)]
+const GOES_BY_IT = ['Listens to music', ...JAMS.map(({ name }) => name), 'Meets a butterfly', 'Catches a leaf on his head', 'Hides, then peeks', 'Blows a bubble', 'Moonwalks', ...[...COMPUTERS.map(computer => `at ${computer}`), 'on his feet'].map(where => `Gets rained on ${where}`)]
 
 // ---- What there is to see ----
 

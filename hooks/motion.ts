@@ -1,4 +1,4 @@
-import type { Doing, Everyone, Look, Mail, Shell, Spent } from '../types'
+import type { Doing, Everyone, Look, Mail, Shell, Spent, Track } from '../types'
 import { ARRIVALS } from './arrivals'
 import { isAtDrinks, LEAVES_IN, STILL_BAR, TOASTED } from './bar'
 import { canGetOff, canLookUp, GIVES_OUT, isGesturing, LAST_PRESS, ROUND, shakeAt, SHAKES, showsEnd, sitsStill, STOPS_SHAKING, THROUGH, TRY } from './cases'
@@ -6,6 +6,7 @@ import type { LeftOn, Press } from './cases'
 import { holdsWork, isReading, LETTER, MESSAGE } from './mail'
 import type { Plane, Reading, Show } from './mail'
 import { IDLE, IDLES, OWN } from './idles'
+import { dances, isJam, jamAfter, keepDancing, newTrack } from './music'
 import { BEFORE_KEY, CLEARS, CLOCK_COMES, FULL_PAGE, isTyping, LIES, LOOKS_AGAIN, STILL_ASLEEP, STILL_PAGE, WAKES, WAKES_ON_BOX } from './nap'
 import { isTicked, pickPlace, tickedOf } from './repertoire'
 import type { Chosen, Kind } from './repertoire'
@@ -236,6 +237,8 @@ export type Live = {
   isMinding?: boolean
   /** What he is passing the time with, how many frames he has been putting it away, how long until the next, and what he did lately. */
   idle?: Idle & { away?: number }
+  /** The latest track he has yet to hold up a sign for. It waits until he is dancing to it and somebody looks. */
+  news?: Track | undefined
   /** The silly thing he does as he thinks, how long he has been at it, for how many frames he has been putting it away, and how long until the next. */
   silly?: { which: number; t: number; away?: number }
   untilSilly: number
@@ -408,6 +411,8 @@ export const begin = (doing: Doing, everyone: Everyone = NOBODY, arrives?: numbe
   change(live)
   live.wanted = wanted
   if (isArriving) live.arriving = { which: arrives, t: 0, held: 0 }
+  const track = newTrack(undefined, doing)
+  if (track !== undefined) live.news = track
   delete live.cover
   live.aloft = fullAloft(scene)
   if (doing.spent !== undefined) live.alarm = doing.spent
@@ -453,6 +458,8 @@ export const hear = (live: Live, doing: Doing): void => {
   if ((doing.refusals ?? 0) > live.refusals) live.shake = { age: 0, t: 0 }
   live.refusals = doing.refusals ?? 0
   const wasRunning = live.doing.shell === 'running'
+  // Only the latest is kept, and only for as long as it plays.
+  live.news = newTrack(live.doing, doing) ?? (live.news?.id === doing.music?.track?.id ? live.news : undefined)
   live.doing = doing
   let behind = 0
   live.helpers.forEach(helper => {
@@ -488,22 +495,35 @@ export const wake = (live: Live): void => {
 
 /** Passes the time while there is nothing to do: a small thing now and then, and none while nobody is looking. */
 const passTime = (live: Live, isWatched: boolean, room: number): void => {
+  const isDancing = dances(live)
   if (live.idle !== undefined) {
     if (live.idle.away !== undefined) return
     live.idle.t += 1
+    if ((live.idle.sign !== undefined || isJam(IDLES[live.idle.which])) && keepDancing(live, isDancing, isWatched)) return
     if (live.idle.t < (IDLES[live.idle.which]?.lasts ?? 0)) return
     delete live.idle
     live.untilIdle = IDLE_GAP
-  } else if (live.untilIdle > 0) live.untilIdle -= 1
-  else if (isWatched) {
-    const { lately, chosen } = live
-    // With few of them ticked, what he did lately may be all there is.
-    const which = pickPlace(IDLE, chosen, undefined, one => !lately.includes(IDLES.indexOf(one))) ?? pickPlace(IDLE, chosen, IDLES[lately[0] ?? -1]?.id)
-    if (which === undefined) return
-    // He only goes where the minis would be while there are none.
-    live.idle = { which, t: 0, free: live.helpers.length === 0 ? room * HELPER_WIDTH : 0 }
-    live.lately = [which, ...lately].slice(0, Math.min(REMEMBERS, Math.floor(tickedOf(IDLE, chosen).length / 2)))
+    // With music on there is no gap, for as long as somebody is looking.
+    if (!isDancing) return
+  } else if (!isDancing && live.untilIdle > 0) {
+    live.untilIdle -= 1
+    return
   }
+  if (!isWatched) return
+  if (isDancing) {
+    const jam = jamAfter(live.chosen)
+    if (jam !== undefined) live.idle = { which: jam, t: 0, free: 0 }
+    return
+  }
+  const { lately, chosen } = live
+  // Some are only for music.
+  const isAny = (one: (typeof IDLES)[number]): boolean => !isJam(one)
+  // With few of them ticked, what he did lately may be all there is.
+  const which = pickPlace(IDLE, chosen, undefined, one => isAny(one) && !lately.includes(IDLES.indexOf(one))) ?? pickPlace(IDLE, chosen, IDLES[lately[0] ?? -1]?.id, isAny)
+  if (which === undefined) return
+  // He only goes where the minis would be while there are none.
+  live.idle = { which, t: 0, free: live.helpers.length === 0 ? room * HELPER_WIDTH : 0 }
+  live.lately = [which, ...lately].slice(0, Math.min(REMEMBERS, Math.floor(tickedOf(IDLE, chosen).length / 2)))
 }
 
 /** Does something silly if he is to and has been thinking for a while, and only while somebody is looking. */
@@ -610,6 +630,11 @@ export const tick = (live: Live, isWatched = true, room = 0): void => {
   else if (live.ended !== undefined && ++live.ended.age > IS_NEWS) delete live.ended
   // Nothing else gets going until he is up.
   if (live.swap !== undefined || live.arriving !== undefined) return
+  const isDancing = dances(live)
+  // Music gets him up, but not if it is for want of usage that he sleeps.
+  if (isDancing && live.scene === 'sleep' && live.wanted === 'sleep' && live.cap === 0 && live.doing.act !== 'spent') wake(live)
+  // While he dances he doesn't get sleepy, and afterwards he has his quiet minutes as ever.
+  if (isDancing && live.scene === 'idle') live.since = Math.min(live.since, FIRST_IDLE)
   // While he is at a message, what he was doing stands still.
   if (live.show === undefined) live.since += 1
   else live.mailed += 1
@@ -1028,7 +1053,7 @@ export const isMoving = (live: Live): boolean =>
   live.helpers.some(({ risen, walked, ducked, leaving, reads, changing }) => (risen > 0 && risen < RISE) || ducked > 0 || walked < WALK || leaving !== undefined || reads !== undefined || changing !== undefined)
 /** What he is passing the time with, drawn as finely as his jump. Once he is putting it away it goes no further. */
 export const idleOf = ({ idle, part }: Live): Idle | undefined =>
-  idle && (idle.away === undefined ? { which: idle.which, t: idle.t + part, free: idle.free ?? 0 } : { which: idle.which, t: idle.t, free: idle.free ?? 0, into: 1 - stroll(idle.away / PUT_AWAY) })
+  idle && { which: idle.which, t: idle.away === undefined ? idle.t + part : idle.t, free: idle.free ?? 0, ...(idle.sign !== undefined && { sign: idle.sign }), ...(idle.away !== undefined && { into: 1 - stroll(idle.away / PUT_AWAY) }) }
 /** The same for the silly thing he does as he thinks. */
 const sillyOf = ({ silly, part }: Live): Between['silly'] =>
   silly && { which: silly.which, t: silly.t + (silly.away === undefined ? part : 0), into: 1 - stroll((silly.away ?? 0) / PUT_AWAY) }

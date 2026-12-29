@@ -11,6 +11,7 @@ import { lookAfterReload, lookAgain, wornNow } from './closet'
 import { companyNow, lookAtCompany } from './company'
 import { DUCK, FRAME_MS, LINGER, LOOKS, nextLook, PAUSE_FOR } from './motion'
 import { lookAtMovement, movementNow } from './movement'
+import { listenForMusic } from './music'
 import { LOWER, rowsFor } from './perch'
 import { isTicked, pickPlace } from './repertoire'
 import type { Chosen } from './repertoire'
@@ -248,6 +249,9 @@ const actNow = (): Act => {
 
   return main === 'team' && working.size === 0 ? 'reply' : main
 }
+/** What is playing on this computer, while something is. It outlasts `/clear`, and one copy of him listens only once. */
+let music: Doing['music']
+let isListening = false
 /** Which copy of him this is. Loaded afresh there is a new one, while the last is still in the middle of what it went round. */
 let copy = 0
 const now = (): Doing => ({
@@ -266,6 +270,7 @@ const now = (): Doing => ({
   ...(spentNow() !== undefined && { spent: spentNow() }),
   ...(copy > 0 && { copy }),
   ...(sitsWith.size > 0 && { tiny: [...sitsWith].map(([id, host]) => ({ id: numberOf(id), of: numberOf(host) })) }),
+  ...(music !== undefined && { music }),
 })
 /** Tells him what is going on. It is never waited on, so it can't hold up a reply, a tool or an agent. */
 let told = ''
@@ -650,6 +655,13 @@ export const register: Register = on => {
     void lookAtClassic($).catch(() => undefined)
     if (terminal.isHere) void lookAtMaterial($).catch(() => undefined)
     void lookAtChoices($).catch(() => undefined)
+    if (!isListening) {
+      isListening = true
+      void listenForMusic($, ({ playing, track }) => {
+        music = playing ? { ...(track !== undefined && { track }) } : undefined
+        tell($)
+      }).catch(() => undefined)
+    }
     // Whatever he was in the middle of then, such as waiting to get through, is over or will soon be heard of again.
     tell($)
     // Out of usage he is still asleep, but there may be some by now.

@@ -1,9 +1,10 @@
 import { arrive } from './arrivals'
 import { atTheBar } from './bar'
-import type { Act, Cut, Look, ScreenAct } from '../types'
+import type { Act, Cut, Look, ScreenAct, Track } from '../types'
 import { callDrops, compacting, gaveOut, goesOff, goodnight, leftOn, nightcap, NOTICED, ROUND, shaking, signal, signalRest, TRY, trying } from './cases'
 import type { LeftOn, Press } from './cases'
 import { him, IDLES, isIn, turnedFace, turning } from './idles'
+import { SIGN } from './sign'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Known, Place, Plane, Reading, Show, Staged } from './mail'
 import { miniLegs, ownHat, worn } from './minis'
@@ -759,7 +760,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
 export const isScreenAct = (scene: Scene): scene is ScreenAct => Object.hasOwn(SCREENS, scene)
 
 /** Which way he is passing the time, how far into it he is, in tenths of a second, and how much he is still at it, from 1 to 0. `free` is how far there was to wander when he began. */
-export type Idle = { which: number; t: number; into?: number; free?: number }
+export type Idle = { which: number; t: number; into?: number; free?: number; sign?: Track }
 /**
  * Every agent at work, how many of them there is room for beside him, and the most he may have there, if he is to have fewer.
  * `tiny` are the agents of those agents.
@@ -947,7 +948,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   else if (scene === 'compact') compacting(between.press ?? { n: Math.floor(t / ROUND), p: t % ROUND, up: 1, sat: 1 }, batchLine, isCalled)
   else {
     // Standing about, or passing the time with one of his idles.
-    const passing = idle === undefined ? undefined : IDLES[idle.which]
+    const passing = idle === undefined ? undefined : idle.sign !== undefined ? SIGN : IDLES[idle.which]
     // He looks across at a helper whose work comes to nothing, and at the command he left running once it is over.
     const { over, how } = between.leftOn ?? {}
     const isGlad = over !== undefined && over > 5 && how === 'completed'
