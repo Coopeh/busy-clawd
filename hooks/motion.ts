@@ -503,7 +503,7 @@ const passTime = (live: Live, isWatched: boolean, room: number): void => {
     if (live.idle.t < (IDLES[live.idle.which]?.lasts ?? 0)) return
     delete live.idle
     live.untilIdle = IDLE_GAP
-    // With music on there is no gap.
+    // With music on there is no gap, for as long as somebody is looking.
     if (!isDancing) return
   } else if (!isDancing && live.untilIdle > 0) {
     live.untilIdle -= 1

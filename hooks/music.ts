@@ -29,7 +29,7 @@ export const newTrack = (was: Doing | undefined, is: Doing): Track | undefined =
 }
 /**
  * One tenth of a second of what he does to music, once its time has moved on: one after another while it plays, with a sign
- * held up for each new track. Answers whether it goes on, or else it may end like any idle. Each change is a new one, so that
+ * held up for each new track, and none follows while nobody is looking. Answers whether it goes on, or else it may end like any idle. Each change is a new one, so that
  * whoever waits for it to come to rest hears that it won't.
  */
 export const keepDancing = (live: Live, isDancing: boolean, isWatched: boolean): boolean => {
@@ -50,6 +50,8 @@ export const keepDancing = (live: Live, isDancing: boolean, isWatched: boolean):
     return turn(idle.which, 0, news)
   }
   if (isDone) {
+    // Nobody is looking, so this was the last: he finishes it like any idle. A sign has less of it left to play, so it goes first.
+    if (!isWatched) return idle.sign !== undefined && turn(idle.which, lasts - MUSIC_EDGE)
     const which = jamAfter(live.chosen, idle.which)
     return which !== undefined && turn(which, MUSIC_EDGE)
   }

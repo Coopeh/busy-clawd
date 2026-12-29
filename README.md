@@ -160,7 +160,7 @@ He sees **what kind** of thing Claude is doing, never what you or Claude write. 
 Mods run code with your permissions, so here is the whole list:
 
 - which version of Claude Code this is, for the pictures in his wardrobe
-- where your home folder is (`HOME`), and every 5 seconds the file `~/.config/herdr-app/data/spotify-mini/now-playing.json`: whether music is playing, since when that is known, and the id, title and artist of what plays. The title and artist are only shown on his sign. He keeps none of it, and reads no other file
+- where your home folder is (`HOME`), and every 5 seconds the file `~/.config/herdr-app/data/spotify-mini/now-playing.json`: whether music is playing, when that was last checked, and the id, title and artist of what plays. The title and artist are only shown on his sign. He keeps none of it, and reads no other file
 - the names of the tools Claude calls, and whether it is thinking, writing or using a tool. He follows only a few of them from start to finish: commands, subagents and messages to other sessions. The rest never pass through him, so they work exactly as they do without him
 - when a response starts and ends, what started it (you, a finished agent, news from something Claude watches, or a loop or reminder), and whether it was answered, refused or cut short, also by a no to a permission
 - the ids and status of subagents, which of them started which, and how each one ended

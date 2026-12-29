@@ -291,6 +291,17 @@ test('of two that change while nobody looks only the newer has a sign, and none 
   }
 })
 
+test('while nobody looks he finishes what he is at and starts no other, until somebody does', MANY, () => {
+  const one = film(doing({}))
+  one.play(30)
+  const was = one.live.idle?.which
+  const did = new Set<number>()
+  one.play(900, live => live.idle !== undefined && did.add(live.idle.which), false)
+  expect([[...did], one.live.idle, one.live.scene]).toEqual([[was], undefined, 'idle'])
+  one.play(3)
+  expect(isJam(IDLES[one.live.idle?.which ?? -1])).toBe(true)
+})
+
 test('a track that changes while he works waits until he stands about again', MANY, () => {
   const busy = film(doing(undefined, 'command'))
   hear(busy.live, doing({ track: A }, 'command'))
