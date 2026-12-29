@@ -1,6 +1,6 @@
 import type { ClientModule, ClientPointerEvent } from 'claude-code'
 
-import type { Doing, Everyone } from '../types'
+import type { Doing, Everyone, Track } from '../types'
 import { ACROSS, cells, columnsFor, DOWN, inked, marginFor, ROWS } from './cells'
 import type { Style } from './cells'
 import { greet, isGreeting, press, step, typing } from './clicks'
@@ -9,11 +9,12 @@ import type { Live } from './motion'
 import { STILL_PAGE } from './nap'
 import { bestUp, perched, SETTLES, slide } from './perch'
 import type { Perch } from './perch'
-import { fitting, paint } from './pixels'
+import { fitting, INK, paint } from './pixels'
 import { deliver } from './post'
 import type { Chosen } from './repertoire'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
+import { linesOf, signOf, writeOn, WRITING } from './sign'
 import { TINY_HOPS } from './tiny'
 import { everyoneFrom } from './wardrobe'
 
@@ -62,8 +63,13 @@ const short = (n: number): number => Math.round(n * 1000) / 1000
  */
 const lengthOf = (from: number, to: number, hair: number): number => short(short(to) - short(from) + hair)
 
-/** What was last drawn, and how it was looked at then. */
-type Drawn = { parts: Part[]; view: View }
+/** What was last drawn, what is written over it, and how it was looked at then. */
+type Drawn = { parts: Part[]; view: View; sign?: Track }
+/** Nothing is written while he holds still, or while the message box hides some of him. */
+const written = (live: Live, isStill: boolean, low: number): { sign?: Track } => {
+  const sign = isStill || low !== 0 ? undefined : signOf(live)
+  return sign === undefined ? {} : { sign }
+}
 
 const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
   const { Box, Text } = surface.elements
@@ -107,12 +113,13 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
       const up = fresh.perch?.up ?? 0
       if (frames !== 0 && !isMoving(live) && !isGreeting(live) && up === stood && fresh.low === low) return
       const parts = lower(draw(live, fresh.view, isStill), fresh.low)
-      const key = `${up} ${seen(parts, fresh.view)}`
+      const words = written(live, isStill, fresh.low)
+      const key = `${up} ${words.sign?.id} ${seen(parts, fresh.view)}`
       stood = up
 
       if (key !== drawn) {
         drawn = key
-        surface.setState({ parts, view: fresh.view })
+        surface.setState({ parts, view: fresh.view, ...words })
       }
     })
     surface.onPointer(event =>
@@ -135,12 +142,14 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
   // A resize moves his own left edge, so what was drawn for the old width is no use.
   mine.view = { room, style, isPlain, rows, isUp, moves }
   const last = surface.state
-  const parts = last?.view.room === room && last.view.style === style ? last.parts : lower(draw(mine.live, mine.view, holdsStill(surface, mine.view)), mine.low)
+  const isKept = last?.view.room === room && last.view.style === style
+  const parts = isKept ? last.parts : lower(draw(mine.live, mine.view, holdsStill(surface, mine.view)), mine.low)
+  const { sign } = isKept ? last : written(mine.live, holdsStill(surface, mine.view), mine.low)
 
   if (style !== undefined) {
     return (
       <Box flexDirection="column" width={columnsFor(room)} height={Math.max(ROWS, rows ?? ROWS)} paddingTop={overHim(mine.view, mine.perch)}>
-        {cells(parts, room, style, isPlain).map(row => (
+        {(sign === undefined ? cells(parts, room, style, isPlain) : writeOn(cells(parts, room, style, isPlain), room, sign)).map(row => (
           <Box height={1}>
             {row.map(inked).map(({ text, ...colors }) => (
               <Text {...colors}>{text}</Text>
@@ -164,6 +173,14 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
           backgroundColor={color}
         />
       ))}
+      {sign !== undefined &&
+        linesOf(sign).map((line, i) => (
+          <Box position="absolute" left={short((room * HELPER_WIDTH + WRITING.left) / PER_COLUMN)} top={short((WRITING.tops[i] ?? 0) / PER_ROW)} width={short(WRITING.width / PER_COLUMN)} height={1} justifyContent="center">
+            <Text color={INK} size="caption" wrap="truncate-end">
+              {line}
+            </Text>
+          </Box>
+        ))}
     </Box>
   )
 }

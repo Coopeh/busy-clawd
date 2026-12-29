@@ -44,6 +44,8 @@ Installing and updating need [Git](https://git-scm.com).
 </tr>
 </table>
 
+While music plays on your Mac (Spotify, through the Herdr app's spotify-mini mod), he puts on headphones and dances, DJs, sits back in a chair or headbangs for as long as it goes on, and holds up a sign with the title and artist of each new track, as soon as he is free and you are looking. He only does so while he waits with nobody working for him, and he doesn't fall asleep over it. Untick all four in his wardrobe and he waits as ever.
+
 He also shows when a command is still running, when there is no connection, when a subagent fails and when Claude says no. Out of usage, he falls asleep on his keyboard or has a cocoa in his nightcap, and a small clock shows when there is usage again and wakes him.
 
 <details>
@@ -150,7 +152,7 @@ He does the same things there at half his size, made of nothing but text, with r
 
 ## Privacy
 
-He sees **what kind** of thing Claude is doing, never what you or Claude write. He opens no files, uses no network and has no dependencies. Between sessions he only keeps what you chose in his wardrobe, and what he did last, so that he doesn't repeat himself.
+He sees **what kind** of thing Claude is doing, never what you or Claude write. He opens one file, which says what music is playing, uses no network and has no dependencies. Between sessions he only keeps what you chose in his wardrobe, and what he did last, so that he doesn't repeat himself.
 
 <details>
 <summary><b>Exactly what he uses</b></summary>
@@ -158,6 +160,7 @@ He sees **what kind** of thing Claude is doing, never what you or Claude write. 
 Mods run code with your permissions, so here is the whole list:
 
 - which version of Claude Code this is, for the pictures in his wardrobe
+- where your home folder is (`HOME`), and every 5 seconds the file `~/.config/herdr-app/data/spotify-mini/now-playing.json`: whether music is playing, since when that is known, and the id, title and artist of what plays. The title and artist are only shown on his sign. He keeps none of it, and reads no other file
 - the names of the tools Claude calls, and whether it is thinking, writing or using a tool. He follows only a few of them from start to finish: commands, subagents and messages to other sessions. The rest never pass through him, so they work exactly as they do without him
 - when a response starts and ends, what started it (you, a finished agent, news from something Claude watches, or a loop or reminder), and whether it was answered, refused or cut short, also by a no to a permission
 - the ids and status of subagents, which of them started which, and how each one ended
@@ -193,6 +196,10 @@ claude plugin test .
 | `hooks/mail.ts` | the planes, calls and letters |
 | `hooks/post.ts` | when a message is played, and what cuts it short |
 | `hooks/idles.ts` | the 26 idles |
+| `hooks/jams.ts` | the four things he does to music |
+| `hooks/music.ts` | hearing what plays, and when he does them |
+| `hooks/sign.ts` | the sign for a new track, and the writing on it |
+| `hooks/pose.ts` | how he stands and sits, and his headphones |
 | `hooks/thoughts.ts` | his thought bubble, and the six silly things he does with it |
 | `hooks/arrivals.ts` | the nine ways he turns up |
 | `hooks/pixels.ts` | colours, sizes and drawing |
