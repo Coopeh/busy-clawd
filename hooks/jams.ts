@@ -1,6 +1,7 @@
-import { BLUE, GOLD, GRAY, hand, INK, paint, r, RED } from './pixels'
+import { BESIDE_HIM, lettingGo } from './held'
+import { BLUE, eyes, GOLD, GRAY, hand, INK, paint, r, RED, STEP } from './pixels'
 import type { Pastime } from './idles'
-import { during, him, listening, note, PINK, seated, thing, walking, wave } from './pose'
+import { drifts, during, headphones, him, listening, note, PINK, seated, thing, walking, wave } from './pose'
 
 // What he does while music plays, and at no other time. Each starts and ends with him just standing there, like any idle. Just
 // inside that he has his headphones on and nothing else going on, so that while the music lasts one can follow another from
@@ -19,6 +20,34 @@ const toMusic =
   (draw: (on: number, go: number, u: number) => void) =>
   (t: number): void =>
     draw(during(t, 0, LASTS, MUSIC_EDGE) * paint.into, during(t, MUSIC_EDGE, LASTS - MUSIC_EDGE, MUSIC_RAMP), t - MUSIC_EDGE)
+
+/**
+ * The same in a terminal, where there is no room for a chair, a deck or his arms going up: he puts his note down and his large
+ * headphones on, as he does to listen to music there, and each of them is a nod of its own, `every` so many tenths of a second.
+ * The notes that go up beside him are each on their way for as long as he is fully at it.
+ */
+const coarsely =
+  (every: number, isShut: boolean, steps = false) =>
+  (t: number): void => {
+    const on = during(t, 0, LASTS, MUSIC_EDGE) * paint.into
+    const go = during(t, MUSIC_EDGE, LASTS - MUSIC_EDGE, MUSIC_RAMP)
+    const u = t - MUSIC_EDGE
+    const down = go === 1 && paint.into === 1 && wave(u, every) > 0.2 ? STEP : 0
+    lettingGo(during(t, 0, LASTS, 4) * paint.into, BESIDE_HIM, () => {
+      him({ look: 'none', squash: down, ...(steps && { feet: walking(u / 2, go === 1) }) })
+      // Shut, each has a character for itself, or the band would be in there with one of them.
+      if (isShut && go > 0.5) eyes(17, 32 + down, 'shut', 12)
+      else eyes(16, 32 + down, 'open', 14)
+    })
+    const [x, y] = paint.head
+    headphones(x, y, Math.min(1, on / 0.8), (on - 0.8) / 0.2)
+    ;[MUSIC_EDGE + 4, MUSIC_EDGE + 28, MUSIC_EDGE + 52].forEach(from => drifts(t - from))
+  }
+/** In the app or in a terminal, whichever he is drawn in. */
+const either =
+  (fine: (t: number) => void, coarse: (t: number) => void) =>
+  (t: number): void =>
+    (paint.isCoarse ? coarse : fine)(t)
 
 /** Notes rising on either side of his head, while he is fully at it. */
 const notes = (go: number, u: number): void => {
@@ -83,8 +112,8 @@ const headbang = toMusic((on, go, u) => {
 })
 
 export const JAMS: readonly Pastime[] = [
-  { id: 'dance', name: 'Dances to your music', lasts: LASTS, still: 20, draw: dance },
-  { id: 'dj', name: 'DJs along', lasts: LASTS, still: 20, draw: dj },
-  { id: 'audiophile', name: 'Sits back and listens', lasts: LASTS, still: 40, draw: audiophile },
-  { id: 'headbang', name: 'Headbangs', lasts: LASTS, still: 20, draw: headbang },
+  { id: 'dance', name: 'Dances to your music', lasts: LASTS, still: 20, draw: either(dance, coarsely(8, false, true)) },
+  { id: 'dj', name: 'DJs along', lasts: LASTS, still: 20, draw: either(dj, coarsely(6, false)) },
+  { id: 'audiophile', name: 'Sits back and listens', lasts: LASTS, still: 40, draw: either(audiophile, coarsely(12, true)) },
+  { id: 'headbang', name: 'Headbangs', lasts: LASTS, still: 20, draw: either(headbang, coarsely(4, true)) },
 ]
