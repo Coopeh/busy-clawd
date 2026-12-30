@@ -122,7 +122,9 @@ export const seated = (down: number, ex = 0, look: Look = 'open', tap = 0): void
     r(14, 46, 5, 2, HAND)
     r(29, 46 - tap, 5, 2, HAND)
   }
-  eyes(16 + ex, Math.min(35, 32 + down), look, 14)
+  // In a terminal shut ones each have a character for themselves, as he has them everywhere there.
+  if (paint.isCoarse && look === 'shut') eyes(17 + ex, Math.min(35, 32 + down), look, 12)
+  else eyes(16 + ex, Math.min(35, 32 + down), look, 14)
 }
 
 // What he wears to listen to music in a terminal, and the notes that go up beside him then.

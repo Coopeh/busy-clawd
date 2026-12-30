@@ -60,7 +60,7 @@ claude plugin update busy-clawd
 </tr>
 </table>
 
-While music plays on your Mac (Spotify, through the Herdr app's spotify-mini mod), he puts on headphones and dances, DJs, sits back in a chair or headbangs for as long as it goes on, and holds up a sign with the title and artist of each new track, as soon as he is free and you are looking. In a terminal he has no room for a chair or a deck, so he puts on the large headphones he listens to music in there, and each of the four is a nod of its own. He only does so while he waits with nobody working for him, and he doesn't fall asleep over it. Untick all four in his wardrobe and he waits as ever.
+While music plays on your Mac (Spotify, through the Herdr app's spotify-mini mod), he puts on headphones and dances, DJs, sits back in a chair or headbangs for as long as it goes on, and holds up a sign with the title and artist of each new track, as soon as he is free and you are looking. In a terminal he does all four as well, with the large headphones he listens to music in there: he steps from side to side with an arm up, scratches a record on his deck, sits back in his armchair tapping a foot, or headbangs a whole character down. He only does so while he waits with nobody working for him, and he doesn't fall asleep over it. Untick all four in his wardrobe and he waits as ever.
 
 <details>
 <summary><b>See all types of animations</b></summary>

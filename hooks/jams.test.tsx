@@ -2,15 +2,15 @@ import type { EngineInterface } from 'claude-code'
 import { expect, mock } from 'claude-code/testing'
 
 import type { Act, Doing, Track } from '../types'
-import { columnsFor } from './cells'
+import { cells, columnsFor } from './cells'
 import { IDLE, IDLES } from './idles'
-import { JAMS } from './jams'
+import { CHAIR, JAMS } from './jams'
 import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { isJam, listenForMusic, nowPlaying, nowPlayingPath, saidIn, SILENCE } from './music'
 import type { Heard } from './music'
 import { test } from './patient'
-import { GRAY, PAPER, PER_COLUMN, PER_ROW } from './pixels'
+import { CLAY, GRAY, INK, paint, PAPER, PER_COLUMN, PER_ROW, STEP } from './pixels'
 import { tickNone, tickOnly, tick as flip } from './repertoire'
 import type { Chosen } from './repertoire'
 import { frame, HEIGHT, HELPER_WIDTH, WIDTH } from './scenes'
@@ -308,6 +308,42 @@ test('a track that changes while he works waits until he stands about again', ()
   expect(signs(busy, 300)).toEqual([])
   hear(busy.live, doing({ track: A }))
   expect(signs(busy, 900)).toEqual(['Alpha'])
+})
+
+test('in a terminal each is its own: he steps aside, has a deck, sits in his chair or nods a whole character', () => {
+  const at = (id: string, t: number): Part[] => {
+    Object.assign(paint, { isCoarse: true, isCoarsest: true })
+    try {
+      return frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.findIndex(one => one.id === id), t, into: 1, free: 0 })
+    } finally {
+      Object.assign(paint, { isCoarse: false, isCoarsest: false })
+    }
+  }
+  /** Every frame while he is fully at it. */
+  const all = (id: string): Part[][] => Array.from({ length: 50 }, (_, i) => at(id, 20 + i))
+  const his = (parts: Part[]): Part[] => parts.filter(([, , , , color]) => color === CLAY)
+  const lefts = new Set(all('dance').map(parts => Math.min(...his(parts).map(([x]) => x))))
+  const tops = all('headbang').map(parts => Math.min(...his(parts).map(([, y]) => y)))
+  expect([
+    lefts.size > 1,
+    all('dj').every(parts => parts.some(([, , , , color]) => color === GRAY)),
+    all('audiophile').every(parts => parts.some(([, , , , color]) => color === CHAIR)),
+    Math.max(...tops) - Math.min(...tops) >= 2 * STEP,
+    new Set(JAMS.map(({ id }) => JSON.stringify(all(id)))).size,
+  ]).toEqual([true, true, true, true, JAMS.length])
+  // Sat back with his eyes shut, each is as wide as the other in the characters of a terminal.
+  for (const style of ['blocks', 'quarters'] as const) {
+    Object.assign(paint, { isCoarse: true, isCoarsest: style === 'quarters' })
+    const rows = cells(frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.findIndex(one => one.id === 'audiophile'), t: 20, into: 1, free: 0 }), 0, style)
+    Object.assign(paint, { isCoarse: false, isCoarsest: false })
+    const inked = rows.map(row => {
+      let column = 0
+      return row.flatMap(({ text, color, backgroundColor }) => [...text].flatMap(() => ((column += 1), color === INK || backgroundColor === INK ? [column - 1] : [])))
+    })
+    const eyes = inked.find(columns => columns.length > 0) ?? []
+    const gap = eyes.findIndex((column, i) => i > 0 && column - (eyes[i - 1] ?? 0) > 1)
+    expect([style, gap > 0 && gap === eyes.length - gap]).toEqual([style, true])
+  }
 })
 
 test('he has headphones on for all of it, and it starts and ends just standing there', () => {
