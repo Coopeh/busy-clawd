@@ -80,9 +80,9 @@ export const fitted = (line: string, columns: number): string[] => {
 
   return [...Array<string>(before).fill(' '), ...kept, ...Array<string>(columns - used - before).fill(' ')]
 }
-/** The same writing in the characters of a terminal, over the rows the board is drawn in. */
-export const writeOn = (rows: Run[][], room: number, track: Track): Run[][] => {
-  const from = room * HELPER_WIDTH + marginFor(room) + WRITING.left
+/** The same writing in the characters of a terminal, over the rows the board is drawn in. With everyone `isOnRight` he is at the left edge. */
+export const writeOn = (rows: Run[][], room: number, track: Track, isOnRight = false): Run[][] => {
+  const from = (isOnRight ? 0 : room * HELPER_WIDTH) + marginFor(room, isOnRight) + WRITING.left
   const first = Math.ceil(from / ACROSS)
   const columns = Math.floor((from + WRITING.width) / ACROSS) - first
   const lines = linesOf(track)

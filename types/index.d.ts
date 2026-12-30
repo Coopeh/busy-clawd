@@ -154,9 +154,11 @@ export type Dials = { readonly [dial in 'size' | 'idle' | 'first' | 'sleep' | 's
 export type Movement = 'system' | 'always'
 /** Whether he comes to a terminal's classic layout while Claude works, and whether he is there just now: not at all, there, or on his way down behind the message box. */
 export type Classic = 'off' | 'on'
-/** Whether he is there in a terminal's fullscreen layout. */
+/** Whether he is there where he comes by himself: in a terminal's fullscreen layout, or in VS Code. */
 export type Fullscreen = 'on' | 'off'
 export type Visit = 'gone' | 'here' | 'leaving'
+/** Where along the message box he stands in a terminal. */
+export type Stand = 'right' | 'center' | 'left'
 /** What he is to be made of in a terminal, or `auto` for whatever goes with that. */
 export type Material = 'auto' | 'blocks' | 'quarters'
 /** Which try at drawing him this is, and whether he is away because the last one failed. */
@@ -168,6 +170,8 @@ declare module 'claude-code' {
       crew: Doing
       stage: Stage
       outfit: Picked | null
+      /** The same in a terminal, where there are other things to wear. */
+      terminalOutfit: Picked | null
       favourites: readonly Everyone[] | null
       unkept: Unkept | null
       /** The same for everything else that is picked, by its key in the store: what was done to it, the oldest first. */
@@ -178,6 +182,10 @@ declare module 'claude-code' {
       movement: Movement | null
       /** Whether he is there in a terminal's fullscreen layout. */
       fullscreen: Fullscreen | null
+      stand: Stand | null
+      /** The same for VS Code's chat panel, and how many takes of him are over there. */
+      editor: Fullscreen | null
+      reel: number
       classic: Classic | null
       visit: Visit
       style: Material | null

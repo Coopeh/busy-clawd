@@ -1,4 +1,4 @@
-import { body, CLAY, dressed, ease, eyes, GRAY, HAND, INK, legs, LINE, paint, PALE, r, stub } from './pixels'
+import { body, CLAY, dressed, ease, eyes, GRAY, HAND, HEIGHT, INK, legs, LINE, paint, PALE, r, STEP, stub } from './pixels'
 import type { Look } from './pixels'
 
 // How he stands and sits, and what goes with him, for whatever he passes the time with.
@@ -40,6 +40,8 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   ;([2, 6, 16, 20] as const).forEach((q, i) => {
     const x = 12 + dx * into + q + Math.round((slid[i] ?? 0) * into)
     const up = Math.round((feet[i] ?? 0) * into)
+    // In a terminal a foot is a single dot, so it is either on the ground or not to be seen.
+    if (paint.isCoarse) return up < 2 ? r(12 + at + q, 43, 2, 5, CLAY) : undefined
     r(x, 43, 2, 5 - up, CLAY)
     shoe?.(x, up)
   })
@@ -57,7 +59,8 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
     const [size, y] = mouth
     r(24 - size / 2, dressed.mouth === undefined ? y : 28 + give + dressed.mouth - size, size, size, INK)
   }
-  if (look !== 'none') eyes(16 + at + ex * into, top + 4 - Math.round(2 * lies) + ey * into, into < 0.5 ? 'open' : look, 14)
+  // Flat on his face there is nothing of it to see in a terminal.
+  if (look !== 'none' && !(paint.isCoarse && lies > 0.5 && look === 'shut')) eyes(16 + at + (paint.isCoarse ? Math.max(-2, Math.min(2, ex)) : ex) * into, top + 4 - Math.round(2 * lies) + ey * into, into < 0.5 ? 'open' : look, 14)
 }
 /** Something he has with him, which goes down behind the message box as he puts it away, or off over the top. */
 export const thing = (draw: () => void, away = 24): void => {
@@ -81,7 +84,8 @@ export const note = (x: number, y: number, isWhole: boolean, color = LINE): void
   r(x + 3, y, 2, 1, color)
 }
 
-const headphones = (x: number, y: number): void => {
+/** His headphones in the app, which are smaller. */
+const inApp = (x: number, y: number): void => {
   r(12 + x, y - 1, 24, 2, GRAY)
   r(10 + x, y, 2, 4, GRAY)
   r(36 + x, y, 2, 4, GRAY)
@@ -98,10 +102,10 @@ export const listening = (on: number, nod: number, x: number, figure: () => void
   const { hat } = dressed
   const has = hat?.isOnEars !== true
   // They come up behind him and go down there again, so they never just appear on his head.
-  if (has && on < 1) headphones(at, y)
+  if (has && on < 1) inApp(at, y)
   figure()
   if (!has || on < 1) return
-  headphones(at, y)
+  inApp(at, y)
   // They go under a hat.
   hat?.draw(hat.x, hat.y)
   dressed.over?.()
@@ -118,5 +122,43 @@ export const seated = (down: number, ex = 0, look: Look = 'open', tap = 0): void
     r(14, 46, 5, 2, HAND)
     r(29, 46 - tap, 5, 2, HAND)
   }
-  eyes(16 + ex, Math.min(35, 32 + down), look, 14)
+  // In a terminal shut ones each have a character for themselves, as he has them everywhere there.
+  if (paint.isCoarse && look === 'shut') eyes(17 + ex, Math.min(35, 32 + down), look, 12)
+  else eyes(16 + ex, Math.min(35, 32 + down), look, 14)
+}
+
+// What he wears to listen to music in a terminal, and the notes that go up beside him then.
+
+/** A blue that nothing else on him has, and a darker one for the cushions. */
+export const [SHELL, CUSHION] = ['#3d8bfd', '#1f4e9e'] as const
+/** Two notes with a beam over them, spelled out in dots, and how long they are on their way. A real one from the font is two characters wide in some terminals. */
+const TUNE = ['.####', '.#..#', '##.##'] as const
+const DRIFTS = 24
+/** One such pair on its way up beside him. The beam comes last, and goes first. */
+export const drifts = (u: number): void => {
+  if (u <= 0 || u >= DRIFTS || paint.into < 1) return
+  const [left, top] = [48 + 2 * Math.round(u / 5 + wave(u, 12)), 24 - STEP * Math.round((6 * u) / DRIFTS)]
+  const rows = Math.min(u, DRIFTS - u) < 1.5 ? 2 : TUNE.length
+  TUNE.forEach((row, j) => {
+    if (j >= TUNE.length - rows) for (const run of row.matchAll(/#+/g)) r(left + run.index * 2, top + j * STEP, run[0].length * 2, STEP, SHELL)
+  })
+}
+/**
+ * His headphones, by the top left of his head: two large cups, and the band. That goes round over his head, or under his hat, and then it only shows on the
+ * two corners of his head. Further in it would be in a character with his eyes as he nods, and further out in one with the brim of a hat, and both of those
+ * have two colors already. `up` is how far the cups have come, and `closes` how far the band has from either side, from 0 to 1.
+ */
+export const headphones = (x: number, y: number, up: number, closes: number): void => {
+  const top = y + STEP + STEP * Math.round(((HEIGHT - y - STEP) * (1 - up)) / STEP)
+  ;([[x - 4, x - 8], [x + 24, x + 28]] as const).forEach(([inner, outer]) => {
+    r(inner, top, 4, 3 * STEP, CUSHION)
+    r(outer, top, 4, 3 * STEP, SHELL)
+  })
+  if (closes <= 0) return
+  if (dressed.hat !== undefined) return [x, x + 20].forEach(q => r(q, y, 4, STEP, SHELL))
+  // By whole characters: with an end of it halfway through one, the top of his head in there would turn blue.
+  const long = 2 + 4 * Math.round(3 * Math.min(1, closes))
+  ;[x - 4, x + 24].forEach(q => r(q, y, 4, STEP, SHELL))
+  r(x - 2, y - STEP, long, STEP, SHELL)
+  r(x + 26 - long, y - STEP, long, STEP, SHELL)
 }
