@@ -35,7 +35,7 @@ export const newTrack = (was: Doing | undefined, is: Doing): Track | undefined =
 export const keepDancing = (live: Live, isDancing: boolean, isWatched: boolean): boolean => {
   const { idle } = live
   // A sign is only held up for somebody to see.
-  const news = isWatched ? live.news : undefined
+  const news = isWatched ? live.tune : undefined
   if (idle === undefined) return false
   const lasts = IDLES[idle.which]?.lasts ?? 0
   const turn = (which: number, t: number, sign?: Track): true => {
@@ -46,7 +46,7 @@ export const keepDancing = (live: Live, isDancing: boolean, isWatched: boolean):
   if (!isDancing) return idle.sign !== undefined && turn(idle.which, lasts - MUSIC_EDGE)
   const isDone = idle.sign !== undefined ? idle.t >= SIGN.lasts : idle.t >= lasts - MUSIC_EDGE
   if (news !== undefined && (idle.sign !== undefined || isDone)) {
-    delete live.news
+    delete live.tune
     return turn(idle.which, 0, news)
   }
   if (isDone) {
