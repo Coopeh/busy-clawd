@@ -3,7 +3,7 @@ import { ACROSS, marginFor } from './cells'
 import type { Run } from './cells'
 import type { Pastime } from './idles'
 import type { Live } from './motion'
-import { edge, HAND, HELPER_WIDTH, INK, paint, PAPER, r, WIDTH } from './pixels'
+import { edge, HAND, HELPER_WIDTH, INK, paint, PAPER, PER_COLUMN, PER_ROW, r, WIDTH } from './pixels'
 import { during, him, listening } from './pose'
 
 // The sign he holds up for what is playing. The board is drawn like all of him, and the writing on it is real text laid over
@@ -40,6 +40,23 @@ export const signOf = ({ idle, swap }: Live): Track | undefined =>
 export const linesOf = ({ title, artist }: Track): readonly string[] => (artist === '' ? [title] : [title, artist])
 /** Where the writing goes, in his pixels from the left edge of his own space: across, and the top of each line. */
 export const WRITING = { left: INSIDE + 1, width: WIDTH - (INSIDE + 1) * 2, tops: [0, 12] } as const
+
+/** A line of the writing in the app, in its columns and rows. */
+export type Written = { line: string; left: number; top: number; width: number }
+/**
+ * The writing in the app at this size, where `size` is how large he is drawn (1 as he always was). A line is one row high
+ * whatever his size, so on a smaller board only the lines with room under them are there.
+ */
+export const writingAt = (track: Track, room: number, size: number): Written[] => {
+  const [perColumn, perRow] = [PER_COLUMN / size, PER_ROW / size]
+  const bottom = (INSIDE + DEEP) / perRow
+
+  return linesOf(track).flatMap((line, i) => {
+    const top = (WRITING.tops[i] ?? 0) / perRow
+
+    return top + 1 <= bottom ? [{ line, left: (room * HELPER_WIDTH + WRITING.left) / perColumn, top, width: WRITING.width / perColumn }] : []
+  })
+}
 
 const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|\p{Emoji_Presentation}/u
 /** A line in exactly so many columns of a terminal, in the middle of them, with `…` where it had to be cut. */

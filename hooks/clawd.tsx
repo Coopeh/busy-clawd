@@ -17,7 +17,7 @@ import { deliver } from './post'
 import type { Chosen } from './repertoire'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
-import { linesOf, signOf, writeOn, WRITING } from './sign'
+import { signOf, writeOn, writingAt } from './sign'
 import { TINY_HOPS } from './tiny'
 import { stillPage, STILL_RED } from './trying'
 import { everyoneFrom } from './wardrobe'
@@ -191,8 +191,8 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
         />
       ))}
       {sign !== undefined &&
-        linesOf(sign).map((line, i) => (
-          <Box position="absolute" left={short((room * HELPER_WIDTH + WRITING.left) / PER_COLUMN)} top={short((WRITING.tops[i] ?? 0) / PER_ROW)} width={short(WRITING.width / PER_COLUMN)} height={1} justifyContent="center">
+        writingAt(sign, room, sizeOf(mine.live.dials)).map(({ line, left, top, width }) => (
+          <Box position="absolute" left={short(left)} top={short(top)} width={short(width)} height={1} justifyContent="center">
             <Text color={INK} size="caption" wrap="truncate-end">
               {line}
             </Text>

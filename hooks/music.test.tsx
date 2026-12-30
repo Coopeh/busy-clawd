@@ -1,5 +1,5 @@
 import type { EngineInterface } from 'claude-code'
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 
 import type { Act, Doing, Track } from '../types'
 import { columnsFor } from './cells'
@@ -9,16 +9,16 @@ import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './mo
 import type { Live } from './motion'
 import { isJam, listenForMusic, nowPlaying, nowPlayingPath, saidIn, SILENCE } from './music'
 import type { Heard } from './music'
-import { GRAY } from './pixels'
+import { test } from './patient'
+import { GRAY, PAPER, PER_COLUMN, PER_ROW } from './pixels'
 import { tickNone, tickOnly, tick as flip } from './repertoire'
 import type { Chosen } from './repertoire'
 import { frame, HEIGHT, HELPER_WIDTH, WIDTH } from './scenes'
 import type { Part } from './scenes'
-import { fitted, SIGN, signOf, writeOn } from './sign'
+import { fitted, SIGN, signOf, writeOn, writingAt } from './sign'
 
 // What he does while music plays on the computer, and how he hears of it.
 
-const MANY = { timeoutMs: 30_000 }
 const A: Track = { id: 'spotify:track:a', title: 'Alpha', artist: 'Ann' }
 const B: Track = { id: 'spotify:track:b', title: 'Beta', artist: 'Bob' }
 const doing = (music?: Doing['music'], act: Act = 'idle', helpers: number[] = []): Doing => ({ act, task: 'reply', computer: 1, helpers, born: 9, ...(music !== undefined && { music }) })
@@ -141,7 +141,7 @@ test('what is playing reaches him from the file, and is written on his sign', as
   await ui.unmount()
 })
 
-test('without music he never does any of what he does to it', MANY, () => {
+test('without music he never does any of what he does to it', () => {
   const { live, play } = film(doing())
   let done = 0
   play(60_000, () => {
@@ -156,7 +156,7 @@ test('without music he never does any of what he does to it', MANY, () => {
   expect(done > 1000).toBe(true)
 })
 
-test('music has him at it at once, one thing after another with no gap and never the same twice running', MANY, () => {
+test('music has him at it at once, one thing after another with no gap and never the same twice running', () => {
   const { live, play } = film(doing({}))
   const did: string[] = []
   let was: Live['idle']
@@ -172,7 +172,7 @@ test('music has him at it at once, one thing after another with no gap and never
   did.slice(1).forEach((id, i) => expect(id === did[i]).toBe(false))
 })
 
-test('with two ticked they take turns, with one it comes again, and with none he idles as ever', MANY, () => {
+test('with two ticked they take turns, with one it comes again, and with none he idles as ever', () => {
   const dj = IDLES.find(({ id }) => id === 'dj') as (typeof IDLES)[number]
   const bang = IDLES.find(({ id }) => id === 'headbang') as (typeof IDLES)[number]
   const two = turns(film(doing({}), flip(IDLE, bang, tickOnly(IDLE, dj, {}))), 3000)
@@ -186,7 +186,7 @@ test('with two ticked they take turns, with one it comes again, and with none he
   expect(turns(film(doing({}), tickNone(IDLE, {})), 600)).toEqual([])
 })
 
-test('he does not fall asleep while it plays, and has his quiet minutes once it stops', MANY, () => {
+test('he does not fall asleep while it plays, and has his quiet minutes once it stops', () => {
   const { live, play } = film(doing({}))
   play(4000 * 3)
   expect(live.scene).toBe('idle')
@@ -197,7 +197,7 @@ test('he does not fall asleep while it plays, and has his quiet minutes once it 
   expect(live.scene).toBe('sleep')
 })
 
-test('music wakes him, but not from the sleep of one who is out of usage', MANY, () => {
+test('music wakes him, but not from the sleep of one who is out of usage', () => {
   const { live, play } = film(doing())
   play(3100 * 3)
   expect(live.scene).toBe('sleep')
@@ -212,7 +212,7 @@ test('music wakes him, but not from the sleep of one who is out of usage', MANY,
   expect([spent.live.scene, spent.live.idle]).toEqual(['sleep', undefined])
 })
 
-test('with anyone working for him there is no music for him, and no sign', MANY, () => {
+test('with anyone working for him there is no music for him, and no sign', () => {
   const one = film(doing({ track: A }, 'idle', [0]))
   one.live.untilIdle = 1e9
   expect([turns(one, 600), signs(one, 600)]).toEqual([[], []])
@@ -220,7 +220,7 @@ test('with anyone working for him there is no music for him, and no sign', MANY,
   expect(signs(one, 300)).toEqual([])
 })
 
-test('a new track has him hold up its sign for a few seconds, and then go back to the music', MANY, () => {
+test('a new track has him hold up its sign for a few seconds, and then go back to the music', () => {
   const one = film(doing({ track: A }))
   expect(signs(one, 300)).toEqual(['Alpha'])
   let up = 0
@@ -231,7 +231,7 @@ test('a new track has him hold up its sign for a few seconds, and then go back t
   expect([nameOf(one.live) !== 'sign', isJam(IDLES[one.live.idle?.which ?? -1])]).toEqual([true, true])
 })
 
-test('the sign comes again when the music does after a pause, but not for the same track still playing', MANY, () => {
+test('the sign comes again when the music does after a pause, but not for the same track still playing', () => {
   const one = film(doing({ track: A }))
   expect(signs(one, 600)).toEqual(['Alpha'])
   hear(one.live, doing({ track: { ...A } }))
@@ -242,7 +242,7 @@ test('the sign comes again when the music does after a pause, but not for the sa
   expect(signs(one, 600)).toEqual(['Alpha'])
 })
 
-test('with no track he still goes to the music, and holds up the sign once there is one', MANY, () => {
+test('with no track he still goes to the music, and holds up the sign once there is one', () => {
   const one = film(doing({}))
   expect(signs(one, 600)).toEqual([])
   expect(isJam(IDLES[one.live.idle?.which ?? -1])).toBe(true)
@@ -257,7 +257,7 @@ const unwatched = (one: ReturnType<typeof film>, frames: number): number => {
   return up
 }
 
-test('a track that changes while nobody looks has its sign once somebody does, and only once', MANY, () => {
+test('a track that changes while nobody looks has its sign once somebody does, and only once', () => {
   for (const before of [doing(), doing({ track: B })]) {
     const one = film(before)
     signs(one, 600)
@@ -270,7 +270,7 @@ test('a track that changes while nobody looks has its sign once somebody does, a
   }
 })
 
-test('of two that change while nobody looks only the newer has a sign, and none once the music has stopped', MANY, () => {
+test('of two that change while nobody looks only the newer has a sign, and none once the music has stopped', () => {
   const two = film(doing())
   unwatched(two, 30)
   hear(two.live, doing({ track: A }))
@@ -291,7 +291,7 @@ test('of two that change while nobody looks only the newer has a sign, and none 
   }
 })
 
-test('while nobody looks he finishes what he is at and starts no other, until somebody does', MANY, () => {
+test('while nobody looks he finishes what he is at and starts no other, until somebody does', () => {
   const one = film(doing({}))
   one.play(30)
   const was = one.live.idle?.which
@@ -302,7 +302,7 @@ test('while nobody looks he finishes what he is at and starts no other, until so
   expect(isJam(IDLES[one.live.idle?.which ?? -1])).toBe(true)
 })
 
-test('a track that changes while he works waits until he stands about again', MANY, () => {
+test('a track that changes while he works waits until he stands about again', () => {
   const busy = film(doing(undefined, 'command'))
   hear(busy.live, doing({ track: A }, 'command'))
   expect(signs(busy, 300)).toEqual([])
@@ -341,4 +341,23 @@ test('the sign stays inside his space, and its writing fits it', () => {
     expect([written[0]?.includes('x…'), written[1]?.includes('Ann'), written[2]?.trim()]).toEqual([true, true, ''])
     expect(written[0]?.indexOf('x') ?? 0).toBeGreaterThanOrEqual(Math.floor((room * HELPER_WIDTH) / 4))
   }
+})
+
+test('at every size the writing in the app is on the board, a line apart, and a line with no room left is left off', () => {
+  const parts = frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.indexOf(JAMS[0] as (typeof IDLES)[number]), sign: A, t: SIGN.lasts / 2 })
+  const [x = 0, y = 0, w = 0, h = 0] = parts.find(([, , , , color]) => color === PAPER) ?? []
+  const on = [0.75, 1, 1.25, 1.5].map(size => {
+    const [perColumn, perRow] = [PER_COLUMN / size, PER_ROW / size]
+    const lines = writingAt(A, 0, size)
+    const isOnBoard = lines.every(({ left, top, width }) => left >= x / perColumn && left + width <= (x + w) / perColumn && top + 1 <= (y + h) / perRow + 0.001)
+    const isApart = lines.every((line, i) => i === 0 || line.top >= (lines[i - 1]?.top ?? 0) + 1)
+
+    return [size, lines.map(({ line }) => line), isOnBoard, isApart]
+  })
+  expect(on).toEqual([
+    [0.75, ['Alpha'], true, true],
+    [1, ['Alpha', 'Ann'], true, true],
+    [1.25, ['Alpha', 'Ann'], true, true],
+    [1.5, ['Alpha', 'Ann'], true, true],
+  ])
 })
